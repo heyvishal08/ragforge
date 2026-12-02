@@ -57,9 +57,11 @@ async def create_evaluation(
         )
         db.add(eq)
     
-    await db.flush()
+    # Commit before scheduling: the background task opens its own session and
+    # must be able to see the run (get_db only commits after the response).
+    await db.commit()
     await db.refresh(run)
-    
+
     # Run evaluation in background
     background_tasks.add_task(run_evaluation, str(run.id))
     

@@ -9,6 +9,7 @@ from typing import Optional
 import structlog
 from fastapi import Header, Depends
 from sqlalchemy import select, func
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -19,6 +20,12 @@ from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 
 logger = structlog.get_logger()
+
+DEMO_TEMPLATE_FILES = (
+    "techcorp_annual_report_2024.md",
+    "ai_research_trends_2024.md",
+    "techcorp_sales_data_2024.csv",
+)
 
 
 async def get_current_workspace(
@@ -43,9 +50,29 @@ async def get_current_workspace(
     user = result.scalar_one_or_none()
 
     if not user:
-        user = User(email=email, name=name)
-        db.add(user)
-        await db.flush()
+        # A first-time visitor's page fires several API calls at once. Insert
+        # atomically so only one request provisions the workspace; the others
+        # block on the unique index until it commits, then read its result.
+        inserted = await db.execute(
+            pg_insert(User)
+            .values(id=uuid.uuid4(), email=email, name=name)
+            .on_conflict_do_nothing(index_elements=[User.email])
+            .returning(User.id)
+        )
+        new_user_id = inserted.scalar_one_or_none()
+        if new_user_id is None:
+            await db.commit()  # end the snapshot so the winner's rows are visible
+            result = await db.execute(select(User).where(User.email == email).limit(1))
+            user = result.scalar_one()
+            result = await db.execute(
+                select(Workspace).where(Workspace.user_id == user.id).limit(1)
+            )
+            existing = result.scalar_one_or_none()
+            if existing:
+                return existing
+        else:
+            user = await db.get(User, new_user_id)
+
         workspace = Workspace(user_id=user.id, name=name)
         db.add(workspace)
         await db.flush()
@@ -84,22 +111,27 @@ async def _seed_sample_kb_for_workspace(workspace: Workspace, db: AsyncSession):
     kb = KnowledgeBase(
         workspace_id=workspace.id,
         name="Demo Knowledge Base",
-        description="Pre-seeded sample knowledge base with TechCorp FY2024 Annual Report for instant testing.",
+        description="Sample TechCorp FY2024 annual report, AI research brief and sales data.",
     )
     db.add(kb)
     await db.flush()
 
-    # Clone from an existing READY template document if available
-    result = await db.execute(
-        select(Document)
-        .where(Document.filename == "techcorp_annual_report_2024.md", Document.status == "READY")
-        .limit(1)
-    )
-    template_doc = result.scalar_one_or_none()
+    # Clone every READY demo template (seeded by app.scripts.seed_demo) so a new
+    # visitor can try single-doc, multi-doc and data questions immediately.
+    total_chunks = 0
+    for filename in DEMO_TEMPLATE_FILES:
+        result = await db.execute(
+            select(Document)
+            .where(Document.filename == filename, Document.status == "READY")
+            .order_by(Document.created_at)
+            .limit(1)
+        )
+        template_doc = result.scalar_one_or_none()
+        if not template_doc:
+            continue
 
-    if template_doc:
         new_doc_id = uuid.uuid4()
-        new_doc = Document(
+        db.add(Document(
             id=new_doc_id,
             knowledge_base_id=kb.id,
             filename=template_doc.filename,
@@ -113,19 +145,16 @@ async def _seed_sample_kb_for_workspace(workspace: Workspace, db: AsyncSession):
             entities=template_doc.entities,
             suggested_questions=template_doc.suggested_questions,
             metadata_=template_doc.metadata_,
-        )
-        db.add(new_doc)
+        ))
         await db.flush()
 
-        # Clone document chunks
         chunks_res = await db.execute(
             select(DocumentChunk)
             .where(DocumentChunk.document_id == template_doc.id)
             .order_by(DocumentChunk.chunk_index)
         )
-        template_chunks = chunks_res.scalars().all()
-        for tc in template_chunks:
-            chunk = DocumentChunk(
+        for tc in chunks_res.scalars().all():
+            db.add(DocumentChunk(
                 document_id=new_doc_id,
                 chunk_index=tc.chunk_index,
                 content=tc.content,
@@ -134,12 +163,13 @@ async def _seed_sample_kb_for_workspace(workspace: Workspace, db: AsyncSession):
                 embedding=tc.embedding,
                 metadata_=tc.metadata_,
                 search_vector=tc.search_vector,
-            )
-            db.add(chunk)
+            ))
+            total_chunks += 1
         await db.flush()
-        logger.info(
-            "Seeded demo KB for new workspace",
-            workspace_id=str(workspace.id),
-            kb_id=str(kb.id),
-            chunks=len(template_chunks),
-        )
+
+    logger.info(
+        "Seeded demo KB for new workspace",
+        workspace_id=str(workspace.id),
+        kb_id=str(kb.id),
+        chunks=total_chunks,
+    )

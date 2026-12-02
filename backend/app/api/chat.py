@@ -57,7 +57,10 @@ async def chat(
     # Get or create conversation
     if request.conversation_id:
         conv_result = await db.execute(
-            select(Conversation).where(Conversation.id == request.conversation_id)
+            select(Conversation).where(
+                Conversation.id == request.conversation_id,
+                Conversation.knowledge_base_id == kb.id,
+            )
         )
         conversation = conv_result.scalar_one_or_none()
         if not conversation:

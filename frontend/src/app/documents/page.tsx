@@ -34,11 +34,11 @@ const fileIcons: Record<string, React.ElementType> = {
 const statusStyles: Record<string, { color: string; bg: string; border: string }> = {
   READY: { color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
   FAILED: { color: "text-rose-400", bg: "bg-rose-500/10", border: "border-rose-500/20" },
-  UPLOADING: { color: "text-cyan-400", bg: "bg-cyan-500/10", border: "border-cyan-500/20" },
+  UPLOADING: { color: "text-stone-300", bg: "bg-stone-500/10", border: "border-stone-500/20" },
   PARSING: { color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
   CHUNKING: { color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
   EMBEDDING: { color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
-  INDEXING: { color: "text-indigo-400", bg: "bg-indigo-500/10", border: "border-indigo-500/20" },
+  INDEXING: { color: "text-brand-400", bg: "bg-brand-500/10", border: "border-brand-500/20" },
 };
 
 function DocumentsContent() {
@@ -148,12 +148,12 @@ function DocumentsContent() {
   return (
     <div className="space-y-8">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-white/[0.06]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-stone-100/[0.06]">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl font-semibold text-white tracking-tight">
             Document Hub
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-stone-400 mt-1">
             Upload, parse, semantic-chunk, and inspect all knowledge assets.
           </p>
         </div>
@@ -163,7 +163,7 @@ function DocumentsContent() {
           <select
             value={selectedKb}
             onChange={(e) => setSelectedKb(e.target.value)}
-            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl text-sm font-medium bg-[#141724] border border-white/[0.08] text-slate-200 outline-none focus:border-indigo-500/50"
+            className="w-full sm:w-auto px-3.5 py-2.5 rounded-md text-sm font-medium bg-surface border border-stone-100/[0.08] text-stone-200 outline-none focus:border-brand-500/50"
           >
             <option value="">All Knowledge Bases</option>
             {knowledgeBases.map((kb) => (
@@ -176,17 +176,17 @@ function DocumentsContent() {
           {knowledgeBases.length === 0 ? (
             <a
               href="/knowledge-bases"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition-all hover:scale-105"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold bg-brand-400 hover:bg-brand-300 text-stone-950 transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>Create Knowledge Base</span>
             </a>
           ) : (
             <label
-              className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer shadow-md transition-all ${
+              className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold cursor-pointer shadow-md transition-all ${
                 uploading
-                  ? "bg-indigo-700/60 text-slate-300 cursor-wait"
-                  : "bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-600/20 hover:scale-105"
+                  ? "bg-brand-700/60 text-stone-300 cursor-wait"
+                  : "bg-brand-400 hover:bg-brand-300 text-stone-950"
               }`}
             >
               {uploading ? (
@@ -210,13 +210,13 @@ function DocumentsContent() {
 
       {/* Search Bar */}
       <div className="relative max-w-md w-full">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
         <input
           type="text"
           placeholder="Filter documents by filename..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-[#141724]/70 border border-white/[0.08] text-slate-200 placeholder:text-slate-400 outline-none focus:border-indigo-500/50"
+          className="w-full pl-10 pr-4 py-2.5 rounded-md text-sm bg-surface/70 border border-stone-100/[0.08] text-stone-200 placeholder:text-stone-400 outline-none focus:border-brand-500/50"
         />
       </div>
 
@@ -225,14 +225,14 @@ function DocumentsContent() {
         {/* Document Cards List */}
         <div className={selectedDoc ? "w-full lg:w-1/2" : "w-full"}>
           {loading ? (
-            <div className="flex items-center justify-center py-20 text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin text-indigo-400" />
+            <div className="flex items-center justify-center py-20 text-stone-400">
+              <Loader2 className="w-6 h-6 animate-spin text-brand-400" />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="text-center py-16 glass-panel rounded-2xl border border-white/[0.06] bg-[#141724]/40">
-              <FileText className="w-12 h-12 mx-auto mb-3 text-slate-400" />
-              <h3 className="text-base font-bold text-slate-200 mb-1">No documents found</h3>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto mb-4">
+            <div className="text-center py-16 panel rounded-lg border border-stone-100/[0.06] bg-surface/40">
+              <FileText className="w-12 h-12 mx-auto mb-3 text-stone-400" />
+              <h3 className="text-base font-medium text-stone-200 mb-1">No documents found</h3>
+              <p className="text-xs text-stone-400 max-w-sm mx-auto mb-4">
                 {selectedKb
                   ? "Upload a PDF, DOCX, Markdown, or CSV file above to start indexing."
                   : "Select a knowledge base above to view and upload files."}
@@ -249,29 +249,29 @@ function DocumentsContent() {
                   <div
                     key={doc.id}
                     onClick={() => viewChunks(doc)}
-                    className={`glass-panel p-5 rounded-2xl border cursor-pointer transition-all ${
+                    className={`panel p-5 rounded-lg border cursor-pointer transition-all ${
                       isSelected
-                        ? "border-indigo-500/60 bg-[#181d2e] shadow-md shadow-indigo-500/10"
-                        : "border-white/[0.06] bg-[#141724]/70 hover:bg-[#181d2e] hover:border-white/[0.12]"
+                        ? "border-brand-500/60 bg-raised"
+                        : "border-stone-100/[0.06] bg-surface/70 hover:bg-raised hover:border-white/[0.12]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-start gap-3.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center shrink-0">
-                          <Icon className="w-5 h-5 text-indigo-400" />
+                        <div className="w-10 h-10 rounded-md bg-stone-100/[0.04] border border-stone-100/[0.06] flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5 text-brand-400" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-sm font-bold text-white truncate">
+                          <div className="text-sm font-medium text-white truncate">
                             {doc.filename}
                           </div>
-                          <div className="flex items-center gap-3 text-xs text-slate-400 mt-1">
+                          <div className="flex items-center gap-3 text-xs text-stone-400 mt-1">
                             <span>{formatBytes(doc.file_size)}</span>
                             <span>•</span>
                             <span className="uppercase font-semibold">{doc.file_type}</span>
                             {doc.chunk_count != null && (
                               <>
                                 <span>•</span>
-                                <span className="text-indigo-300 font-medium">
+                                <span className="text-brand-300 font-medium">
                                   {doc.chunk_count} chunks
                                 </span>
                               </>
@@ -282,7 +282,7 @@ function DocumentsContent() {
 
                       <div className="flex items-center gap-2 shrink-0">
                         <span
-                          className={`text-xs font-bold px-2.5 py-1 rounded-full border ${status.color} ${status.bg} ${status.border}`}
+                          className={`text-xs font-medium px-2.5 py-1 rounded-full border ${status.color} ${status.bg} ${status.border}`}
                         >
                           {doc.status}
                         </span>
@@ -291,7 +291,7 @@ function DocumentsContent() {
                             e.stopPropagation();
                             handleDelete(doc.id);
                           }}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 transition-colors"
+                          className="p-1.5 rounded-lg text-stone-400 hover:text-rose-400 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -299,17 +299,17 @@ function DocumentsContent() {
                     </div>
 
                     {doc.summary && (
-                      <p className="text-xs text-slate-400 mt-3.5 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-stone-400 mt-3.5 line-clamp-2 leading-relaxed">
                         {doc.summary}
                       </p>
                     )}
 
                     {doc.topics && doc.topics.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-white/[0.04]">
+                      <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-stone-100/[0.04]">
                         {doc.topics.slice(0, 5).map((t: string) => (
                           <span
                             key={t}
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.04] text-slate-300 border border-white/[0.06]"
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stone-100/[0.04] text-stone-300 border border-stone-100/[0.06]"
                           >
                             {t}
                           </span>
@@ -325,25 +325,25 @@ function DocumentsContent() {
 
         {/* Side Chunk Inspector Panel */}
         {selectedDoc && (
-          <div className="w-full lg:w-1/2 glass-panel p-4 sm:p-6 rounded-2xl border border-white/[0.06] bg-[#141724]/90 lg:sticky lg:top-6 max-h-[85vh] lg:max-h-[calc(100vh-12rem)] flex flex-col">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.06] shrink-0">
+          <div className="w-full lg:w-1/2 panel p-4 sm:p-6 rounded-lg border border-stone-100/[0.06] bg-surface/90 lg:sticky lg:top-6 max-h-[85vh] lg:max-h-[calc(100vh-12rem)] flex flex-col">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-100/[0.06] shrink-0">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-base font-bold text-white tracking-tight">Chunk Inspector</h3>
+                <Layers className="w-4 h-4 text-brand-400" />
+                <h3 className="text-base font-medium text-white tracking-tight">Chunk Inspector</h3>
               </div>
               <button
                 onClick={() => {
                   setSelectedDoc(null);
                   setChunks([]);
                 }}
-                className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors"
+                className="p-1 rounded-lg text-stone-400 hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="text-xs text-slate-400 mb-4 shrink-0 font-medium">
-              <span className="text-white font-bold">{selectedDoc.filename}</span> • {chunks.length}{" "}
+            <div className="text-xs text-stone-400 mb-4 shrink-0 font-medium">
+              <span className="text-white font-medium">{selectedDoc.filename}</span> • {chunks.length}{" "}
               total indexed chunks
             </div>
 
@@ -352,18 +352,18 @@ function DocumentsContent() {
               {chunks.map((c) => (
                 <div
                   key={c.id}
-                  className="p-4 rounded-xl bg-[#0e101a] border border-white/[0.06] space-y-2"
+                  className="p-4 rounded-md bg-sunken border border-stone-100/[0.06] space-y-2"
                 >
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                    <span className="font-mono font-medium text-brand-400 bg-brand-500/10 px-2 py-0.5 rounded border border-brand-500/20">
                       Chunk #{c.chunk_index}
                     </span>
-                    <div className="flex items-center gap-3 text-slate-400">
+                    <div className="flex items-center gap-3 text-stone-400">
                       {c.page_number && <span>Page {c.page_number}</span>}
                       <span>{c.token_count} tokens</span>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed font-mono whitespace-pre-wrap">
+                  <p className="text-xs text-stone-300 leading-relaxed font-mono whitespace-pre-wrap">
                     {c.content}
                   </p>
                 </div>
@@ -381,8 +381,8 @@ export default function DocumentsPage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center min-h-[50vh]">
-          <div className="flex items-center gap-3 text-slate-400">
-            <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
+          <div className="flex items-center gap-3 text-stone-400">
+            <Loader2 className="w-5 h-5 animate-spin text-brand-400" />
             <span className="text-sm font-medium">Loading documents...</span>
           </div>
         </div>

@@ -1,96 +1,109 @@
 "use client";
 
-import { Settings, Cpu, Database, Shield, Sliders, CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import api from "@/lib/api";
 
-const configSections = [
-  {
-    title: "Inference & LLM Provider",
-    icon: Cpu,
-    items: [
-      { label: "Provider", value: "Groq Cloud LPU", desc: "Ultra-fast hardware-accelerated inference" },
-      { label: "Model Architecture", value: "llama-3.3-70b-versatile", desc: "Configured via GROQ_MODEL" },
-      { label: "Sampling Temperature", value: "0.3", desc: "Low temperature for strict factual grounding" },
-    ],
-  },
-  {
-    title: "Dense Embedding Layer",
-    icon: Database,
-    items: [
-      { label: "Embedding Provider", value: "Sentence Transformers (Local)", desc: "PyTorch neural embedding pipeline" },
-      { label: "Model Name", value: "all-MiniLM-L6-v2", desc: "384-dimensional dense representation" },
-      { label: "Vector Indexing", value: "PostgreSQL pgvector / HNSW", desc: "Cosine similarity distance operator" },
-    ],
-  },
-  {
-    title: "Hybrid Retrieval & Reranking",
-    icon: Sliders,
-    items: [
-      { label: "Search Strategy", value: "Hybrid (pgvector + tsvector)", desc: "Merged via Reciprocal Rank Fusion (k=60)" },
-      { label: "Initial Recall (Top-K)", value: "20 chunks", desc: "Broad candidate collection before reranking" },
-      { label: "Cross-Encoder Reranker", value: "cross-encoder/ms-marco-MiniLM-L-6-v2", desc: "Joint-attention neural reranking" },
-      { label: "Final Context Budget", value: "8 chunks", desc: "Authoritative excerpts passed to LLM" },
-    ],
-  },
-  {
-    title: "Security & Guardrails",
-    icon: Shield,
-    items: [
-      { label: "Evidence Quality Threshold", value: "0.30", desc: "Refuses generation if evidence score is too low" },
-      { label: "Prompt Injection Isolation", value: "Enabled", desc: "Document text treated strictly as untrusted data" },
-      { label: "Structured CSV Sandbox", value: "Read-only AST validator", desc: "Blocks unauthorized OS, exec, or SQL calls" },
-    ],
-  },
-];
+interface RuntimeConfig {
+  llm: { provider: string; model: string; configured: boolean };
+  embedding: { provider: string; model: string; dimension: number };
+  reranker: { provider: string; model: string };
+  retrieval: { vector_top_k: number; keyword_top_k: number; rerank_top_k: number; min_evidence_threshold: number };
+  ingestion: { chunk_size: number; chunk_overlap: number; max_file_size_mb: number };
+}
+
+type Row = [label: string, value: string, note?: string];
+
+function Section({ title, rows }: { title: string; rows: Row[] }) {
+  return (
+    <section className="panel overflow-hidden">
+      <h2 className="px-5 py-3 border-b border-stone-100/[0.06] text-sm font-medium text-white">{title}</h2>
+      <dl>
+        {rows.map(([label, value, note]) => (
+          <div key={label} className="px-5 py-3 flex items-start justify-between gap-6 border-t border-stone-100/[0.04] first:border-t-0">
+            <dt className="text-sm text-stone-300">
+              {label}
+              {note && <div className="text-xs text-stone-500 mt-0.5">{note}</div>}
+            </dt>
+            <dd className="font-mono text-[13px] text-stone-100 text-right break-all">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
 export default function SettingsPage() {
+  const [config, setConfig] = useState<RuntimeConfig | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .get<RuntimeConfig>("/config")
+      .then(setConfig)
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not reach the API"));
+  }, []);
+
   return (
     <div className="space-y-8">
-      {/* Top Header */}
-      <div className="pb-2 border-b border-white/[0.06]">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-          System Configuration
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Active runtime configurations across LLM inference, embedding, retrieval, and security layers.
+      <div className="pb-5 border-b border-stone-100/[0.06]">
+        <h1 className="text-2xl font-semibold text-white tracking-tight">Configuration</h1>
+        <p className="text-sm text-stone-400 mt-1">
+          Read live from the running backend. Change these through environment variables (see{" "}
+          <code className="text-stone-300">.env.example</code>).
         </p>
       </div>
 
-      {/* Configuration Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {configSections.map((section) => (
-          <div
-            key={section.title}
-            className="glass-panel p-6 rounded-2xl border border-white/[0.06] bg-[#141724]/70 space-y-4 flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center gap-3 pb-3 border-b border-white/[0.06] mb-4">
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-                  <section.icon className="w-4 h-4 text-indigo-400" />
-                </div>
-                <h3 className="text-base font-bold text-white tracking-tight">{section.title}</h3>
-              </div>
+      {error && <div className="p-3 rounded-md bg-rose-500/10 border border-rose-500/20 text-rose-300 text-sm">{error}</div>}
 
-              <div className="space-y-3">
-                {section.items.map((item) => (
-                  <div
-                    key={item.label}
-                    className="p-3 rounded-xl bg-[#0e101a] border border-white/[0.04] flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <div className="text-xs font-bold text-slate-200">{item.label}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{item.desc}</div>
-                    </div>
+      {!config && !error && (
+        <div className="flex items-center gap-2 text-sm text-stone-500">
+          <Loader2 className="w-4 h-4 animate-spin" /> Loading configuration…
+        </div>
+      )}
 
-                    <span className="text-xs font-mono font-bold text-indigo-300 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20 shrink-0">
-                      {item.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {config && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          <Section
+            title="Generation"
+            rows={[
+              ["Provider", config.llm.provider],
+              ["Model", config.llm.model, "GROQ_MODEL"],
+              ["API key", config.llm.configured ? "set" : "missing", "GROQ_API_KEY"],
+            ]}
+          />
+          <Section
+            title="Embeddings"
+            rows={[
+              ["Provider", config.embedding.provider],
+              ["Model", config.embedding.model],
+              ["Dimensions", String(config.embedding.dimension)],
+            ]}
+          />
+          <Section
+            title="Retrieval"
+            rows={[
+              ["Vector candidates", String(config.retrieval.vector_top_k), "pgvector cosine search"],
+              ["Keyword candidates", String(config.retrieval.keyword_top_k), "tsvector full-text search"],
+              ["Context passed to LLM", `${config.retrieval.rerank_top_k} chunks`],
+              ["Min. evidence score", config.retrieval.min_evidence_threshold.toFixed(2), "Below this the system declines to answer"],
+              [
+                "Reranker",
+                config.reranker.provider === "none" ? "off" : config.reranker.model,
+                config.reranker.provider === "none" ? "Disabled to fit a 512 MB host; enable with RERANKER_PROVIDER" : undefined,
+              ],
+            ]}
+          />
+          <Section
+            title="Ingestion"
+            rows={[
+              ["Chunk size", `${config.ingestion.chunk_size}`],
+              ["Chunk overlap", `${config.ingestion.chunk_overlap}`],
+              ["Max upload", `${config.ingestion.max_file_size_mb} MB`],
+            ]}
+          />
+        </div>
+      )}
     </div>
   );
 }
