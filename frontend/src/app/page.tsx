@@ -1,279 +1,218 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
-import {
-  Zap,
-  Search,
-  FileText,
-  BarChart3,
-  Shield,
-  Database,
-  ArrowRight,
-  GitBranch,
-  Brain,
-  Eye,
-  CheckCircle2,
-  Sparkles,
-  Layers,
-  Activity,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, FileText } from "lucide-react";
+import { Wordmark } from "@/components/Logo";
 
-const features = [
+const REPO_URL = "https://github.com/heyvishal08/ragforge";
+
+const steps = [
   {
-    icon: Search,
-    title: "Hybrid Retrieval Engine",
-    description:
-      "Combines dense vector embeddings (pgvector) with sparse lexical search (tsvector) fused via Reciprocal Rank Fusion.",
-    color: "from-blue-500/20 to-indigo-500/10",
-    iconColor: "text-blue-400",
+    n: "01",
+    title: "Ingest",
+    body: "PDF, DOCX, Markdown and CSV are parsed, split on headings and paragraphs, and embedded into pgvector alongside a tsvector index.",
   },
   {
-    icon: Eye,
-    title: "Verifiable Citation Grounding",
-    description:
-      "Every generated assertion is tied to document chunk IDs, exact excerpts, page numbers, and relevance rankings.",
-    color: "from-emerald-500/20 to-teal-500/10",
-    iconColor: "text-emerald-400",
+    n: "02",
+    title: "Retrieve",
+    body: "Each question runs dense and keyword search in parallel. Reciprocal Rank Fusion (k = 60) merges the two ranked lists.",
   },
   {
-    icon: GitBranch,
-    title: "Cross-Encoder Reranker",
-    description:
-      "Second-stage neural reranking with MS MARCO cross-encoders compresses broad candidate sets to high-precision context.",
-    color: "from-purple-500/20 to-indigo-500/10",
-    iconColor: "text-purple-400",
+    n: "03",
+    title: "Rerank",
+    body: "An optional MS MARCO cross-encoder rescores the top candidates so only the strongest passages reach the model.",
   },
   {
-    icon: Brain,
-    title: "RAG Evaluation Framework",
-    description:
-      "Built-in automated benchmark suite measuring Faithfulness, Answer Relevance, Context Precision, and Hallucination rates.",
-    color: "from-amber-500/20 to-orange-500/10",
-    iconColor: "text-amber-400",
-  },
-  {
-    icon: BarChart3,
-    title: "Full Observability & Latency",
-    description:
-      "Granular millisecond timing breakdowns across embedding, retrieval, RRF fusion, reranking, and Groq inference.",
-    color: "from-cyan-500/20 to-blue-500/10",
-    iconColor: "text-cyan-400",
-  },
-  {
-    icon: Shield,
-    title: "Hallucination Defense",
-    description:
-      "Minimum evidence scoring thresholds and strict untrusted-data isolation guard against fabrications and prompt injection.",
-    color: "from-rose-500/20 to-red-500/10",
-    iconColor: "text-rose-400",
+    n: "04",
+    title: "Answer with citations",
+    body: "The LLM must cite a passage for every claim. If the evidence score is below threshold, it says so instead of guessing.",
   },
 ];
 
-const pipelineSteps = [
-  { num: "01", title: "Ingestion", desc: "PDF, DOCX, MD, CSV" },
-  { num: "02", title: "Chunking", desc: "Paragraph & Heading Aware" },
-  { num: "03", title: "Embedding", desc: "Sentence Transformers" },
-  { num: "04", title: "Storage", desc: "PostgreSQL & pgvector" },
-  { num: "05", title: "Query Router", desc: "Doc, Multi-doc, Data" },
-  { num: "06", title: "Hybrid Search", desc: "Vector + Keyword RRF" },
-  { num: "07", title: "Reranker", desc: "Cross-Encoder Top-8" },
-  { num: "08", title: "Generation", desc: "Groq LLM + Citations" },
+const inspect = [
+  {
+    title: "Evidence inspector",
+    body: "Click any [n] in an answer to see the exact chunk, page and rerank score it came from.",
+  },
+  {
+    title: "Retrieval playground",
+    body: "Run the same query through vector, keyword and hybrid search side by side and compare what each one finds.",
+  },
+  {
+    title: "Evaluation runs",
+    body: "Benchmark a knowledge base for faithfulness, context precision/recall and hallucination rate, scored per question.",
+  },
+  {
+    title: "Query logs",
+    body: "Every query is logged with its route, strategy and a timing breakdown for retrieval, reranking and generation.",
+  },
 ];
+
+const stack = ["Next.js", "TypeScript", "FastAPI", "PostgreSQL + pgvector", "FastEmbed", "Groq"];
+
+function DemoCard() {
+  return (
+    <div className="panel overflow-hidden text-[13px] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
+      <div className="h-9 px-4 flex items-center justify-between border-b border-stone-100/[0.06] text-[11px] text-stone-500">
+        <span>Demo knowledge base · 3 documents</span>
+        <span className="font-mono">hybrid · 1.4s</span>
+      </div>
+
+      <div className="p-5 space-y-4">
+        <div className="ml-auto w-fit max-w-[85%] rounded-lg bg-raised px-3.5 py-2.5 text-stone-200">
+          How fast did TechCloud grow, and what is its ARR?
+        </div>
+
+        <div className="text-stone-300 leading-relaxed max-w-[92%]">
+          TechCloud revenue grew <span className="text-white">28% year over year to $18.2B</span>,
+          making it the fastest-growing segment
+          <Cite n={1} />. Annual recurring revenue reached{" "}
+          <span className="text-white">$20.1B</span>
+          <Cite n={2} />.
+        </div>
+
+        <div className="rounded-md border border-stone-100/[0.07] bg-sunken p-3.5">
+          <div className="flex items-center justify-between mb-2 text-[11px] text-stone-500">
+            <span className="flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5" />
+              techcorp_annual_report_2024.md
+            </span>
+            <span className="font-mono">[2] rerank 0.91</span>
+          </div>
+          <p className="font-mono text-[12px] leading-relaxed text-stone-400">
+            TechCloud remained our growth engine, serving over 2.3 million active customers…{" "}
+            <span className="mark text-stone-100">Annual recurring revenue (ARR) reached $20.1 billion</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Cite({ n }: { n: number }) {
+  return (
+    <sup className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[17px] px-1 rounded text-[10px] font-medium bg-brand-400/15 text-brand-300 border border-brand-400/30 align-[2px]">
+      {n}
+    </sup>
+  );
+}
 
 export default function LandingPage() {
   return (
-    <div
-      suppressHydrationWarning
-      className="min-h-screen bg-[#090a0f] text-slate-100 selection:bg-indigo-500/30 selection:text-white overflow-x-hidden relative"
-    >
-      {/* Background Ambient Glow */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] max-w-full h-[500px] bg-gradient-to-b from-indigo-600/15 via-cyan-600/5 to-transparent blur-3xl pointer-events-none -z-10" />
-
-      {/* Navigation */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-[#090a0f]/80 border-b border-white/[0.06]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl glow-gradient flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <Zap className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <span className="font-bold text-base sm:text-lg tracking-tight text-white">RAGForge</span>
-              <span className="block text-[10px] sm:text-[11px] font-medium text-slate-400">Evidence-First AI</span>
-            </div>
+    <div className="min-h-screen bg-canvas text-stone-100 overflow-x-hidden">
+      <header className="border-b border-stone-100/[0.06]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
+          <Link href="/">
+            <Wordmark />
           </Link>
-
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
-            <a href="#pipeline" className="hover:text-white transition-colors">
-              Pipeline
+          <nav className="flex items-center gap-1 sm:gap-6 text-[13px] text-stone-400">
+            <a href="#how" className="hidden sm:block hover:text-white transition-colors">
+              How it works
             </a>
-            <a href="#features" className="hover:text-white transition-colors">
-              Architecture
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden sm:block hover:text-white transition-colors">
+              Source
             </a>
-            <a href="#evaluation" className="hover:text-white transition-colors">
-              Evaluation
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-3">
             <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/25 transition-all hover:scale-105"
+              href="/chat"
+              className="ml-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-stone-100 text-stone-950 font-medium hover:bg-white transition-colors"
             >
-              <span>Dashboard</span>
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              Open app <ArrowRight className="w-3.5 h-3.5" />
             </Link>
-          </div>
+          </nav>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative pt-16 sm:pt-24 pb-20 sm:pb-28 px-4 sm:px-6 max-w-5xl mx-auto text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          <div className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 mb-6 sm:mb-8 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Evidence-First AI Knowledge Engine</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight text-white leading-[1.12] mb-6 sm:mb-8">
-            Ask your documents.
-            <br />
-            <span className="gradient-text-accent">See the exact proof.</span>
-          </h1>
-
-          <p className="text-base sm:text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-8 sm:mb-12 leading-relaxed font-normal">
-            A production-grade multi-document research platform with hybrid retrieval, cross-encoder
-            reranking, citation tracking, and automated RAG evaluation.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-            <Link
-              href="/chat"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl text-sm sm:text-base font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-xl shadow-indigo-600/30 transition-all hover:scale-105"
-            >
-              <Zap className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span>Launch Research Chat</span>
-            </Link>
-            <Link
-              href="/dashboard"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl text-sm sm:text-base font-semibold bg-white/[0.05] hover:bg-white/[0.08] text-slate-200 border border-white/[0.1] transition-all hover:scale-105"
-            >
-              <span>Explore Dashboard</span>
-              <ArrowRight className="w-4 h-4 text-slate-400" />
-            </Link>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* Pipeline 8-Step Breakdown */}
-      <section id="pipeline" className="py-24 px-6 border-t border-white/[0.06] bg-[#0c0e17]/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">
-              The RAGForge Pipeline
-            </h2>
-            <p className="text-slate-400 text-base">
-              End-to-end information retrieval from raw document parsing to verified, grounded answers.
+      <section className="ruled border-b border-stone-100/[0.06]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 sm:pb-24 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-center">
+          <div>
+            <p className="text-[13px] text-stone-500 mb-5 font-mono">retrieval-augmented generation, with receipts</p>
+            <h1 className="font-serif text-[44px] sm:text-[60px] leading-[1.02] tracking-[-0.01em] text-white">
+              Answers you can trace
+              <br />
+              back to <span className="italic mark">the page</span>.
+            </h1>
+            <p className="mt-6 text-[16px] sm:text-[17px] leading-relaxed text-stone-400 max-w-lg">
+              Upload reports, contracts or spreadsheets and ask questions across all of them. Every
+              sentence in the answer links to the passage it came from, and RAGForge refuses
+              to answer when the evidence is not there.
             </p>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
-            {pipelineSteps.map((step) => (
-              <div
-                key={step.num}
-                className="glass-panel p-5 rounded-2xl border border-white/[0.06] bg-[#141724]/70 hover:border-indigo-500/40 transition-all group"
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                href="/chat"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-brand-400 hover:bg-brand-300 text-stone-950 text-sm font-medium transition-colors"
               >
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded-lg border border-indigo-500/20">
-                    {step.num}
-                  </span>
-                  <div className="w-2 h-2 rounded-full bg-slate-700 group-hover:bg-indigo-400 transition-colors" />
-                </div>
-                <h3 className="text-base font-bold text-white mb-1.5">{step.title}</h3>
-                <p className="text-xs text-slate-400 font-medium">{step.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Key Architecture Features */}
-      <section id="features" className="py-24 px-6 max-w-7xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">
-            Engineered for Deep Verification
-          </h2>
-          <p className="text-slate-400 text-base">
-            Eliminate AI hallucinations through rigorous two-stage retrieval and citation synthesis.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((f) => (
-            <div
-              key={f.title}
-              className="glass-panel p-7 rounded-2xl border border-white/[0.06] bg-[#141724]/60 hover:bg-[#181d2e]/80 hover:border-white/[0.12] transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div
-                  className={`w-12 h-12 rounded-xl bg-gradient-to-br ${f.color} border border-white/[0.08] flex items-center justify-center mb-6`}
-                >
-                  <f.icon className={`w-6 h-6 ${f.iconColor}`} />
-                </div>
-                <h3 className="text-lg font-bold text-white mb-3 tracking-tight">{f.title}</h3>
-                <p className="text-sm text-slate-400 leading-relaxed font-normal">{f.description}</p>
-              </div>
+                Try it on the demo documents <ArrowRight className="w-4 h-4" />
+              </Link>
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md text-sm text-stone-300 border border-stone-100/[0.12] hover:border-stone-100/[0.25] hover:text-white transition-colors"
+              >
+                Read the code <ArrowUpRight className="w-4 h-4" />
+              </a>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Quality & Benchmark Section */}
-      <section id="evaluation" className="py-24 px-6 border-t border-white/[0.06] bg-[#0c0e17]/60">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4 tracking-tight">
-              Production RAG Quality Metrics
-            </h2>
-            <p className="text-slate-400 text-base">
-              Continuous evaluation against reference benchmarks for verifiable reliability.
+            <p className="mt-4 text-[12px] text-stone-500">
+              No sign-up. Each browser gets its own private workspace with sample documents.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              { label: "Faithfulness", value: "94.2%", desc: "Grounding in retrieved evidence" },
-              { label: "Answer Relevance", value: "91.8%", desc: "Direct semantic intent match" },
-              { label: "Context Precision", value: "92.4%", desc: "Signal-to-noise ratio in chunks" },
-              { label: "Retrieval Success", value: "95.1%", desc: "Queries returning valid evidence" },
-            ].map((m) => (
-              <div
-                key={m.label}
-                className="glass-panel p-6 rounded-2xl border border-white/[0.06] bg-[#141724]/70 text-center"
-              >
-                <div className="text-3xl md:text-4xl font-extrabold text-indigo-400 mb-2 tracking-tight">
-                  {m.value}
-                </div>
-                <div className="text-sm font-bold text-white mb-1">{m.label}</div>
-                <div className="text-xs text-slate-400">{m.desc}</div>
+          <DemoCard />
+        </div>
+      </section>
+
+      <section id="how" className="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-24">
+        <div className="grid lg:grid-cols-[280px_1fr] gap-10 lg:gap-16">
+          <div>
+            <h2 className="font-serif text-3xl sm:text-4xl text-white leading-tight">How a question is answered</h2>
+            <p className="mt-4 text-sm text-stone-400 leading-relaxed">
+              Two-stage retrieval keeps recall high and the prompt small. Nothing reaches the model
+              without a chunk ID attached.
+            </p>
+          </div>
+          <ol className="grid sm:grid-cols-2 gap-px bg-stone-100/[0.06] border border-stone-100/[0.06] rounded-lg overflow-hidden">
+            {steps.map((s) => (
+              <li key={s.n} className="bg-canvas p-6">
+                <div className="font-mono text-xs text-brand-400 mb-3">{s.n}</div>
+                <h3 className="text-[15px] font-medium text-white mb-2">{s.title}</h3>
+                <p className="text-sm text-stone-400 leading-relaxed">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="border-t border-stone-100/[0.06]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-24 grid lg:grid-cols-[280px_1fr] gap-10 lg:gap-16">
+          <div>
+            <h2 className="font-serif text-3xl sm:text-4xl text-white leading-tight">Built to be inspected</h2>
+            <p className="mt-4 text-sm text-stone-400 leading-relaxed">
+              A RAG system you can&apos;t look inside is hard to trust. These views show what happened
+              on every query.
+            </p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-x-10 gap-y-8">
+            {inspect.map((f) => (
+              <div key={f.title} className="border-t border-stone-100/[0.1] pt-4">
+                <h3 className="text-[15px] font-medium text-white mb-1.5">{f.title}</h3>
+                <p className="text-sm text-stone-400 leading-relaxed">{f.body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="py-12 px-6 border-t border-white/[0.06] text-center text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-indigo-400" />
-            <span className="font-bold text-slate-300">RAGForge Engine</span>
+      <footer className="border-t border-stone-100/[0.06]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row gap-4 sm:items-center justify-between text-xs text-stone-500">
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            {stack.map((t, i) => (
+              <span key={t}>
+                {t}
+                {i < stack.length - 1 && <span className="ml-3 text-stone-700">/</span>}
+              </span>
+            ))}
           </div>
-          <div>Evidence-first AI Knowledge Engine &copy; 2026</div>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-stone-300 transition-colors">
+            github.com/heyvishal08/ragforge
+          </a>
         </div>
       </footer>
     </div>

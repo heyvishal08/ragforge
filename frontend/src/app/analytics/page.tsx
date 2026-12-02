@@ -18,7 +18,7 @@ import {
   AlertCircle,
   Database,
   FileText,
-  Zap,
+
   Activity,
   X,
 } from "lucide-react";
@@ -58,11 +58,11 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-8">
       {/* Top Header */}
-      <div className="pb-2 border-b border-white/[0.06]">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
+      <div className="pb-2 border-b border-stone-100/[0.06]">
+        <h1 className="text-2xl font-semibold text-white tracking-tight">
           Observability & Analytics
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-stone-400 mt-1">
           Millisecond query latency breakdowns, token volume tracking, and execution telemetry.
         </p>
       </div>
@@ -75,8 +75,8 @@ export default function AnalyticsPage() {
               label: "Total Queries Run",
               value: analytics.total_queries,
               icon: BarChart3,
-              color: "text-indigo-400",
-              bg: "bg-indigo-500/10 border-indigo-500/20",
+              color: "text-brand-400",
+              bg: "bg-brand-500/10 border-brand-500/20",
             },
             {
               label: "Average Latency",
@@ -96,24 +96,24 @@ export default function AnalyticsPage() {
               label: "Indexed Chunks",
               value: analytics.total_chunks,
               icon: Database,
-              color: "text-cyan-400",
-              bg: "bg-cyan-500/10 border-cyan-500/20",
+              color: "text-stone-300",
+              bg: "bg-stone-500/10 border-stone-500/20",
             },
           ].map((item) => (
             <div
               key={item.label}
-              className="glass-panel p-5 rounded-2xl border border-white/[0.06] bg-[#141724]/70 flex items-center gap-4"
+              className="panel p-5 rounded-lg border border-stone-100/[0.06] bg-surface/70 flex items-center gap-4"
             >
               <div
-                className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${item.bg}`}
+                className={`w-12 h-12 rounded-md border flex items-center justify-center shrink-0 ${item.bg}`}
               >
                 <item.icon className={`w-6 h-6 ${item.color}`} />
               </div>
               <div className="min-w-0">
-                <div className="text-2xl font-extrabold text-white tracking-tight truncate">
+                <div className="text-2xl font-semibold text-white tracking-tight truncate">
                   {item.value}
                 </div>
-                <div className="text-xs font-semibold text-slate-400 truncate">{item.label}</div>
+                <div className="text-xs font-semibold text-stone-400 truncate">{item.label}</div>
               </div>
             </div>
           ))}
@@ -121,25 +121,25 @@ export default function AnalyticsPage() {
       )}
 
       {/* Stacked Latency Chart Card */}
-      <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-white/[0.06] bg-[#141724]/70 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+      <div className="panel p-4 sm:p-6 rounded-lg border border-stone-100/[0.06] bg-surface/70 space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-stone-100/[0.06]">
           <div>
-            <h3 className="text-base font-bold text-white tracking-tight">
+            <h3 className="text-base font-medium text-white tracking-tight">
               Pipeline Stage Latency Breakdown (ms)
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-stone-400">
               Granular latency distribution across Retrieval, Reranking, and LLM Generation.
             </p>
           </div>
-          <Activity className="w-5 h-5 text-indigo-400" />
+          <Activity className="w-5 h-5 text-brand-400" />
         </div>
 
         <div className="h-[280px] w-full pt-2">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={latencyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-              <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
-              <YAxis stroke="#64748b" fontSize={11} unit="ms" />
+              <XAxis dataKey="name" stroke="#78716c" fontSize={11} />
+              <YAxis stroke="#78716c" fontSize={11} unit="ms" />
               <Tooltip
                 contentStyle={{
                   backgroundColor: "#0e101a",
@@ -150,9 +150,9 @@ export default function AnalyticsPage() {
                 }}
               />
               <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }} />
-              <Bar dataKey="Retrieval" stackId="a" fill="#06b6d4" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="Retrieval" stackId="a" fill="#a8a29e" radius={[0, 0, 0, 0]} />
               <Bar dataKey="Reranking" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="Generation" stackId="a" fill="#6366f1" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Generation" stackId="a" fill="#e9b143" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -161,13 +161,13 @@ export default function AnalyticsPage() {
       {/* Query Logs Table and Detail View */}
       <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
         <div className={selectedQuery ? "w-full lg:w-1/2" : "w-full"}>
-          <div className="glass-panel p-4 sm:p-6 rounded-2xl border border-white/[0.06] bg-[#141724]/70">
-            <h3 className="text-base font-bold text-white tracking-tight mb-4 pb-3 border-b border-white/[0.06]">
+          <div className="panel p-4 sm:p-6 rounded-lg border border-stone-100/[0.06] bg-surface/70">
+            <h3 className="text-base font-medium text-white tracking-tight mb-4 pb-3 border-b border-stone-100/[0.06]">
               Query Execution Logs
             </h3>
 
             {queryLogs.length === 0 ? (
-              <div className="py-12 text-center text-slate-500 text-xs">
+              <div className="py-12 text-center text-stone-500 text-xs">
                 No queries logged yet. Run queries from Research Chat to populate logs.
               </div>
             ) : (
@@ -176,23 +176,23 @@ export default function AnalyticsPage() {
                   <div
                     key={q.id}
                     onClick={() => setSelectedQuery(q)}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-4 ${
+                    className={`p-3.5 rounded-md border cursor-pointer transition-all flex items-center justify-between gap-4 ${
                       selectedQuery?.id === q.id
-                        ? "border-indigo-500/50 bg-[#181d2e]"
-                        : "border-white/[0.04] bg-white/[0.02] hover:bg-white/[0.04]"
+                        ? "border-brand-500/50 bg-raised"
+                        : "border-stone-100/[0.04] bg-stone-100/[0.02] hover:bg-stone-100/[0.04]"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-200 truncate">{q.query}</div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
+                        <div className="text-xs font-medium text-stone-200 truncate">{q.query}</div>
+                        <div className="text-[10px] text-stone-400 mt-0.5">
                           {q.retrieval_strategy} • {formatDate(q.created_at)}
                         </div>
                       </div>
                     </div>
 
-                    <span className="text-xs font-mono font-bold text-indigo-400 shrink-0">
+                    <span className="text-xs font-mono font-medium text-brand-400 shrink-0">
                       {formatLatency(q.total_latency_ms || 0)}
                     </span>
                   </div>
@@ -204,18 +204,18 @@ export default function AnalyticsPage() {
 
         {/* Selected Query Inspector */}
         {selectedQuery && (
-          <div className="w-full lg:w-1/2 glass-panel p-4 sm:p-6 rounded-2xl border border-white/[0.06] bg-[#141724]/90 lg:sticky lg:top-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <h3 className="text-base font-bold text-white tracking-tight">Query Detail</h3>
+          <div className="w-full lg:w-1/2 panel p-4 sm:p-6 rounded-lg border border-stone-100/[0.06] bg-surface/90 lg:sticky lg:top-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100/[0.06]">
+              <h3 className="text-base font-medium text-white tracking-tight">Query Detail</h3>
               <button
                 onClick={() => setSelectedQuery(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white"
+                className="p-1 rounded-lg text-stone-400 hover:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#0e101a] border border-white/[0.06] text-xs text-slate-300 font-mono">
+            <div className="p-3.5 rounded-md bg-sunken border border-stone-100/[0.06] text-xs text-stone-300 font-mono">
               &ldquo;{selectedQuery.query}&rdquo;
             </div>
 
@@ -229,16 +229,16 @@ export default function AnalyticsPage() {
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="flex justify-between p-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]"
+                  className="flex justify-between p-2.5 rounded-lg bg-stone-100/[0.02] border border-stone-100/[0.04]"
                 >
-                  <span className="text-slate-400">{item.label}</span>
-                  <span className="font-bold text-white capitalize">{item.val ?? "—"}</span>
+                  <span className="text-stone-400">{item.label}</span>
+                  <span className="font-medium text-white capitalize">{item.val ?? "—"}</span>
                 </div>
               ))}
             </div>
 
-            <div className="pt-2 border-t border-white/[0.06]">
-              <div className="text-[11px] font-bold uppercase text-slate-400 mb-2">
+            <div className="pt-2 border-t border-stone-100/[0.06]">
+              <div className="text-[11px] font-medium uppercase text-stone-400 mb-2">
                 Stage Latencies
               </div>
               <div className="space-y-1.5 text-xs font-mono">
@@ -249,10 +249,10 @@ export default function AnalyticsPage() {
                   { label: "Total", ms: selectedQuery.total_latency_ms, bold: true },
                 ].map((t) => (
                   <div key={t.label} className="flex justify-between">
-                    <span className={t.bold ? "font-bold text-white" : "text-slate-400"}>
+                    <span className={t.bold ? "font-medium text-white" : "text-stone-400"}>
                       {t.label}
                     </span>
-                    <span className={t.bold ? "text-indigo-400 font-bold" : "text-slate-300"}>
+                    <span className={t.bold ? "text-brand-400 font-medium" : "text-stone-300"}>
                       {t.ms != null ? formatLatency(t.ms) : "—"}
                     </span>
                   </div>

@@ -10,7 +10,6 @@ import {
   FileText,
   Eye,
   Clock,
-  Zap,
   ChevronRight,
   Copy,
   Check,
@@ -18,7 +17,6 @@ import {
   BarChart3,
   Shield,
   Search,
-  Sparkles,
   Info,
   RotateCcw,
 } from "lucide-react";
@@ -26,6 +24,8 @@ import api from "@/lib/api";
 import { getSessionId } from "@/lib/session";
 import type { KnowledgeBase, Citation, RetrievalMetadata, Confidence, Document as DocType } from "@/types";
 import { formatLatency } from "@/lib/utils";
+import AnswerMarkdown from "@/components/AnswerMarkdown";
+import { LogoMark } from "@/components/Logo";
 
 interface ChatMessage {
   id: string;
@@ -60,12 +60,12 @@ function ChatContent() {
       .get<KnowledgeBase[]>("/knowledge-bases")
       .then((data) => {
         setKnowledgeBases(data);
-        if (!selectedKb && data.length > 0) {
-          setSelectedKb(data[0].id);
+        if (data.length > 0) {
+          setSelectedKb((cur) => (cur && data.some((k) => k.id === cur) ? cur : data[0].id));
         }
       })
       .catch(() => {});
-  }, [selectedKb]);
+  }, []);
 
   // 2. Restore chat history from sessionStorage when selectedKb changes
   useEffect(() => {
@@ -183,6 +183,7 @@ function ChatContent() {
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
+      let buffer = "";
       let assistantCitations: Citation[] = [];
       let retrievalMeta: RetrievalMetadata | null = null;
       let confidence: Confidence | null = null;
@@ -202,8 +203,9 @@ function ChatContent() {
           const { done, value } = await reader.read();
           if (done) break;
 
-          const text = decoder.decode(value);
-          const lines = text.split("\n\n");
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n\n");
+          buffer = lines.pop() ?? "";
 
           for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
@@ -264,42 +266,40 @@ function ChatContent() {
     }
   };
 
-  const renderContent = (content: string, citations?: Citation[]) => {
-    const parts = content.split(/(\[\d+\])/g);
-    return parts.map((part, i) => {
-      const match = part.match(/^\[(\d+)\]$/);
-      if (match) {
-        const idx = parseInt(match[1]);
+  const renderContent = (content: string, citations?: Citation[]) => (
+    <AnswerMarkdown
+      content={content}
+      renderCitation={(idx, key) => {
         const cit = citations?.find((c) => c.citation_index === idx);
         return (
           <button
-            key={i}
+            key={key}
             onClick={() => {
               if (cit) {
                 setSelectedCitation(cit);
                 setShowRetrieval(false);
               }
             }}
-            className="inline-flex items-center justify-center min-w-[22px] h-[20px] px-1.5 rounded-md text-[11px] font-bold mx-0.5 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500 hover:text-white transition-all transform hover:scale-105 align-baseline"
+            title={cit ? `${cit.document_name}${cit.page_number ? `, p. ${cit.page_number}` : ""}` : undefined}
+            className="inline-flex items-center justify-center min-w-[18px] h-[17px] px-1 rounded text-[10px] font-medium mx-0.5 bg-brand-400/15 text-brand-300 border border-brand-400/30 hover:bg-brand-400 hover:text-stone-950 transition-colors align-[2px]"
           >
             {idx}
           </button>
         );
-      }
-      return <span key={i}>{part}</span>;
-    });
-  };
+      }}
+    />
+  );
 
   const activeKbName =
     knowledgeBases.find((k) => k.id === selectedKb)?.name || "Select Knowledge Base";
 
   return (
-    <div className="h-[calc(100dvh-6.5rem)] md:h-[calc(100vh-6rem)] flex flex-col lg:flex-row gap-4 lg:gap-6 relative min-h-0">
+    <div className="h-[calc(100dvh-6.5rem)] md:h-[calc(100vh-4.5rem)] flex flex-col lg:flex-row gap-4 lg:gap-6 relative min-h-0">
       {/* Left Column: Knowledge Base Selector (Desktop) */}
-      <div className="hidden lg:flex w-64 shrink-0 glass-panel p-4 flex-col border border-white/[0.06] bg-[#141724]/70">
-        <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 px-2 flex items-center justify-between">
+      <div className={`hidden ${selectedCitation || showRetrieval ? "2xl:flex" : "lg:flex"} w-60 shrink-0 panel p-4 flex-col border border-stone-100/[0.06] bg-surface/70`}>
+        <div className="text-xs font-medium text-stone-400 mb-3 px-2 flex items-center justify-between">
           <span>Knowledge Bases</span>
-          <Database className="w-3.5 h-3.5 text-indigo-400" />
+          <Database className="w-3.5 h-3.5 text-brand-400" />
         </div>
 
         <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
@@ -311,20 +311,20 @@ function ChatContent() {
                 setSelectedCitation(null);
                 setShowRetrieval(false);
               }}
-              className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-3 text-xs ${
+              className={`w-full text-left p-3 rounded-md transition-all flex items-start gap-3 text-xs ${
                 selectedKb === kb.id
-                  ? "bg-indigo-600/15 border border-indigo-500/30 text-white font-semibold shadow-sm"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.03] border border-transparent"
+                  ? "bg-stone-100/[0.07] border border-stone-100/[0.08] text-white"
+                  : "text-stone-400 hover:text-stone-200 hover:bg-stone-100/[0.03] border border-transparent"
               }`}
             >
               <Database
                 className={`w-4 h-4 shrink-0 mt-0.5 ${
-                  selectedKb === kb.id ? "text-indigo-400" : "text-slate-400"
+                  selectedKb === kb.id ? "text-brand-400" : "text-stone-400"
                 }`}
               />
               <div className="min-w-0">
-                <div className="truncate font-semibold text-slate-200">{kb.name}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
+                <div className="truncate font-semibold text-stone-200">{kb.name}</div>
+                <div className="text-[11px] text-stone-400 mt-0.5">
                   {kb.document_count} doc{kb.document_count !== 1 ? "s" : ""}
                 </div>
               </div>
@@ -334,21 +334,21 @@ function ChatContent() {
       </div>
 
       {/* Center Column: Conversation View */}
-      <div className="flex-1 flex flex-col glass-panel rounded-2xl border border-white/[0.06] bg-[#141724]/60 min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col panel rounded-lg border border-stone-100/[0.06] bg-surface/60 min-w-0 overflow-hidden">
         {/* Chat Header Bar */}
-        <div className="h-14 sm:h-16 px-3 sm:px-6 border-b border-white/[0.06] flex items-center justify-between bg-[#141724]/80 backdrop-blur-md shrink-0 gap-2">
+        <div className="h-14 sm:h-16 px-3 sm:px-6 border-b border-stone-100/[0.06] flex items-center justify-between bg-surface/80 backdrop-blur-md shrink-0 gap-2">
           {/* Desktop KB Title */}
           <div className="hidden lg:flex items-center gap-3 min-w-0">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <Database className="w-4 h-4 text-stone-500 shrink-0" />
             <div className="min-w-0">
-              <div className="text-sm font-bold text-white tracking-tight truncate">{activeKbName}</div>
-              <div className="text-[11px] text-slate-400">Grounded Generation Active</div>
+              <div className="text-sm font-medium text-white tracking-tight truncate">{activeKbName}</div>
+              <div className="text-[11px] text-stone-400">Answers cite their sources</div>
             </div>
           </div>
 
           {/* Mobile KB Selector Dropdown */}
           <div className="lg:hidden flex items-center gap-2 min-w-0 flex-1">
-            <Database className="w-4 h-4 text-indigo-400 shrink-0" />
+            <Database className="w-4 h-4 text-brand-400 shrink-0" />
             <select
               value={selectedKb}
               onChange={(e) => {
@@ -356,7 +356,7 @@ function ChatContent() {
                 setSelectedCitation(null);
                 setShowRetrieval(false);
               }}
-              className="text-xs font-bold text-white bg-[#0e101a] border border-white/[0.1] rounded-lg px-2.5 py-1.5 outline-none max-w-[170px] truncate"
+              className="text-xs font-medium text-white bg-sunken border border-white/[0.1] rounded-lg px-2.5 py-1.5 outline-none max-w-[170px] truncate"
             >
               {knowledgeBases.map((kb) => (
                 <option key={kb.id} value={kb.id}>
@@ -378,17 +378,13 @@ function ChatContent() {
                     sessionStorage.removeItem(`ragforge_chat_${selectedKb}`);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white border border-white/[0.08] transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100/[0.04] hover:bg-stone-100/[0.08] text-stone-300 hover:text-white border border-stone-100/[0.08] transition-colors"
                 title="Start a fresh conversation"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-indigo-400" />
+                <RotateCcw className="w-3.5 h-3.5 text-brand-400" />
                 <span className="hidden sm:inline">New Chat</span>
               </button>
             )}
-            <div className="hidden sm:flex text-xs font-semibold px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Groq LPU</span>
-            </div>
           </div>
         </div>
 
@@ -396,36 +392,24 @@ function ChatContent() {
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-4 sm:space-y-6">
           {messages.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-8">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 text-indigo-400 shadow-lg shadow-indigo-500/10">
-                <Zap className="w-6 h-6 sm:w-7 sm:h-7" />
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold text-white mb-2 tracking-tight">
-                Research Chat Ready
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
-                Ask any question across your indexed documents. Answers are strictly grounded in
-                evidence and cited with exact references.
+              <LogoMark className="w-10 h-10 mb-5 text-stone-500" />
+              <h2 className="font-serif text-2xl sm:text-3xl text-white mb-2">Ask your documents</h2>
+              <p className="text-xs sm:text-sm text-stone-400 max-w-md leading-relaxed">
+                Answers are built only from passages in this knowledge base. Click a citation
+                number to see the exact text it came from.
               </p>
 
               <div className="mt-6 sm:mt-8 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 max-w-lg w-full">
-                {(suggestedQuestions.length > 0
-                  ? suggestedQuestions
-                  : [
-                      "Summarize the uploaded documents",
-                      "What are the main requirements and specifications?",
-                      "What are the costs and pricing details mentioned?",
-                      "Compare key features and timelines across the files",
-                    ]
-                ).map((suggested) => (
+                {suggestedQuestions.map((suggested) => (
                   <button
                     key={suggested}
                     onClick={() => {
                       setInput(suggested);
                     }}
-                    className="p-2.5 sm:p-3 text-left rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-indigo-500/30 hover:bg-white/[0.04] text-xs text-slate-300 transition-colors line-clamp-2"
+                    className="p-2.5 sm:p-3 text-left rounded-md bg-stone-100/[0.02] border border-stone-100/[0.06] hover:border-brand-500/30 hover:bg-stone-100/[0.04] text-xs text-stone-300 transition-colors line-clamp-2"
                     title={suggested}
                   >
-                    &ldquo;{suggested}&rdquo;
+                    {suggested}
                   </button>
                 ))}
               </div>
@@ -438,22 +422,22 @@ function ChatContent() {
               className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[92%] sm:max-w-[80%] rounded-2xl p-3.5 sm:p-5 ${
+                className={`max-w-[92%] sm:max-w-[80%] rounded-lg p-3.5 sm:p-5 ${
                   msg.role === "user"
-                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20"
-                    : "bg-[#1c2136] text-slate-200 border border-white/[0.08] shadow-md"
+                    ? "bg-raised text-stone-100 border border-stone-100/[0.06]"
+                    : "bg-raised text-stone-200 border border-stone-100/[0.08] shadow-md"
                 }`}
               >
-                <div className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-normal">
+                <div className="text-[13px] sm:text-sm leading-relaxed">
                   {msg.role === "assistant"
                     ? renderContent(msg.content, msg.citations)
-                    : msg.content}
+                    : <span className="whitespace-pre-wrap">{msg.content}</span>}
                 </div>
 
                 {/* Citations Footer */}
                 {msg.citations && msg.citations.length > 0 && (
-                  <div className="mt-3 sm:mt-4 pt-3 border-t border-white/[0.08] flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400">Sources:</span>
+                  <div className="mt-3 sm:mt-4 pt-3 border-t border-stone-100/[0.08] flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="text-[10px] sm:text-[11px] font-semibold text-stone-400">Sources:</span>
                     {msg.citations.map((cit) => (
                       <button
                         key={cit.citation_index}
@@ -461,9 +445,9 @@ function ChatContent() {
                           setSelectedCitation(cit);
                           setShowRetrieval(false);
                         }}
-                        className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/[0.06] hover:bg-indigo-500/20 hover:border-indigo-500/40 border border-white/[0.08] text-slate-200 transition-all"
+                        className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-stone-100/[0.06] hover:bg-brand-500/20 hover:border-brand-500/40 border border-stone-100/[0.08] text-stone-200 transition-all"
                       >
-                        <FileText className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-400" />
+                        <FileText className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-brand-400" />
                         <span>[{cit.citation_index}]</span>
                         <span className="max-w-[100px] sm:max-w-[120px] truncate">{cit.document_name}</span>
                       </button>
@@ -473,7 +457,7 @@ function ChatContent() {
 
                 {/* Metadata & Actions */}
                 {msg.role === "assistant" && (
-                  <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+                  <div className="mt-3 pt-2.5 border-t border-stone-100/[0.06] flex items-center justify-between text-xs text-stone-400">
                     <div className="flex items-center gap-3">
                       {msg.retrieval_metadata && (
                         <button
@@ -483,12 +467,12 @@ function ChatContent() {
                             setShowRetrieval(true);
                             setSelectedCitation(null);
                           }}
-                          className="flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 font-semibold transition-colors text-[11px] sm:text-xs"
+                          className="flex items-center gap-1.5 text-brand-400 hover:text-brand-300 font-semibold transition-colors text-[11px] sm:text-xs"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Explain Retrieval</span>
                           {msg.retrieval_metadata.timings && (
-                            <span className="text-[10px] sm:text-[11px] font-mono text-slate-400 ml-0.5">
+                            <span className="text-[10px] sm:text-[11px] font-mono text-stone-400 ml-0.5">
                               ({formatLatency(msg.retrieval_metadata.timings.total_ms)})
                             </span>
                           )}
@@ -498,7 +482,7 @@ function ChatContent() {
 
                     <button
                       onClick={() => handleCopy(msg.id, msg.content)}
-                      className="text-slate-400 hover:text-slate-200 transition-colors p-1"
+                      className="text-stone-400 hover:text-stone-200 transition-colors p-1"
                     >
                       {copiedId === msg.id ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -514,9 +498,9 @@ function ChatContent() {
 
           {loading && (
             <div className="flex justify-start">
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-[#1c2136] border border-white/[0.08] flex items-center gap-3 text-slate-300 text-xs font-medium">
-                <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
-                <span>Searching knowledge base & synthesizing grounded answer...</span>
+              <div className="p-3.5 sm:p-4 rounded-lg bg-raised border border-stone-100/[0.08] flex items-center gap-3 text-stone-300 text-xs font-medium">
+                <Loader2 className="w-4 h-4 animate-spin text-brand-400" />
+                <span>Searching documents and drafting an answer…</span>
               </div>
             </div>
           )}
@@ -525,8 +509,8 @@ function ChatContent() {
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 sm:p-4 border-t border-white/[0.06] bg-[#141724]/90">
-          <div className="flex items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-2xl bg-[#1a1e30] border border-white/[0.08] focus-within:border-indigo-500/50 transition-colors shadow-inner">
+        <div className="p-3 sm:p-4 border-t border-stone-100/[0.06] bg-surface/90">
+          <div className="flex items-center gap-2 sm:gap-3 p-2 sm:p-2.5 rounded-lg bg-raised border border-stone-100/[0.08] focus-within:border-brand-500/50 transition-colors shadow-inner">
             <input
               type="text"
               placeholder={
@@ -538,12 +522,12 @@ function ChatContent() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
               disabled={!selectedKb || loading}
-              className="flex-1 bg-transparent px-2 sm:px-3 py-1 text-xs sm:text-sm text-slate-100 placeholder:text-slate-400 outline-none min-w-0"
+              className="flex-1 bg-transparent px-2 sm:px-3 py-1 text-xs sm:text-sm text-stone-100 placeholder:text-stone-400 outline-none min-w-0"
             />
             <button
               onClick={handleSend}
               disabled={!input.trim() || !selectedKb || loading}
-              className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 disabled:pointer-events-none text-white shadow-md shadow-indigo-600/20 transition-all flex items-center gap-1.5 sm:gap-2 shrink-0"
+              className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-md text-xs font-semibold bg-brand-400 hover:bg-brand-300 disabled:opacity-30 disabled:pointer-events-none text-stone-950 transition-all flex items-center gap-1.5 sm:gap-2 shrink-0"
             >
               <span className="hidden xs:inline">Send</span>
               <Send className="w-3.5 h-3.5" />
@@ -573,20 +557,20 @@ function ChatContent() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 30 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-x-0 bottom-0 top-16 z-50 lg:static lg:inset-auto lg:top-auto lg:h-full lg:w-[380px] lg:shrink-0 glass-panel border border-white/[0.1] bg-[#141724] lg:bg-[#141724]/85 flex flex-col overflow-hidden shadow-2xl rounded-t-3xl lg:rounded-2xl"
+              className="fixed inset-x-0 bottom-0 top-16 z-50 lg:static lg:inset-auto lg:top-auto lg:h-full lg:w-[380px] lg:shrink-0 panel border border-white/[0.1] bg-surface lg:bg-surface/85 flex flex-col overflow-hidden shadow-2xl rounded-t-3xl lg:rounded-lg"
             >
             {/* Header */}
-            <div className="h-16 px-6 border-b border-white/[0.06] flex items-center justify-between shrink-0">
+            <div className="h-16 px-6 border-b border-stone-100/[0.06] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 {selectedCitation ? (
                   <>
-                    <FileText className="w-4 h-4 text-indigo-400" />
-                    <span className="text-sm font-bold text-white">Evidence Inspector</span>
+                    <FileText className="w-4 h-4 text-brand-400" />
+                    <span className="text-sm font-medium text-white">Evidence Inspector</span>
                   </>
                 ) : (
                   <>
-                    <Eye className="w-4 h-4 text-cyan-400" />
-                    <span className="text-sm font-bold text-white">Explain Retrieval</span>
+                    <Eye className="w-4 h-4 text-stone-300" />
+                    <span className="text-sm font-medium text-white">Explain Retrieval</span>
                   </>
                 )}
               </div>
@@ -596,7 +580,7 @@ function ChatContent() {
                   setSelectedCitation(null);
                   setShowRetrieval(false);
                 }}
-                className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors"
+                className="p-1 rounded-lg text-stone-400 hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -608,51 +592,51 @@ function ChatContent() {
               {selectedCitation && !showRetrieval && (
                 <div className="space-y-5">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    <div className="text-[11px] font-medium text-stone-400 mb-1">
                       Document Source
                     </div>
-                    <div className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-indigo-400 shrink-0" />
+                    <div className="text-sm font-medium text-stone-100 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-brand-400 shrink-0" />
                       <span className="truncate">{selectedCitation.document_name}</span>
                     </div>
                   </div>
 
                   {selectedCitation.page_number && (
                     <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      <div className="text-[11px] font-medium text-stone-400 mb-1">
                         Location
                       </div>
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-white/[0.05] border border-white/[0.08] text-slate-200">
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-stone-100/[0.05] border border-stone-100/[0.08] text-stone-200">
                         Page {selectedCitation.page_number}
                       </span>
                     </div>
                   )}
 
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    <div className="text-[11px] font-medium text-stone-400 mb-2">
                       Retrieved Excerpt
                     </div>
-                    <div className="p-4 rounded-xl bg-[#0e101a] border border-white/[0.06] text-xs text-slate-300 leading-relaxed font-mono">
+                    <div className="p-4 rounded-md bg-sunken border border-stone-100/[0.06] text-xs text-stone-300 leading-relaxed font-mono">
                       &ldquo;{selectedCitation.chunk_content}&rdquo;
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 pt-2">
-                    <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-                      <div className="text-[10px] uppercase font-bold text-slate-400 mb-1">
+                    <div className="p-3.5 rounded-md bg-stone-100/[0.02] border border-stone-100/[0.04]">
+                      <div className="text-[10px] uppercase font-medium text-stone-400 mb-1">
                         Retrieval
                       </div>
-                      <div className="text-xs font-bold text-cyan-400 capitalize">
+                      <div className="text-xs font-medium text-stone-300 capitalize">
                         {selectedCitation.retrieval_method || "Hybrid"}
                       </div>
                     </div>
 
                     {selectedCitation.rerank_score != null && (
-                      <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-                        <div className="text-[10px] uppercase font-bold text-slate-400 mb-1">
+                      <div className="p-3.5 rounded-md bg-stone-100/[0.02] border border-stone-100/[0.04]">
+                        <div className="text-[10px] uppercase font-medium text-stone-400 mb-1">
                           Rerank Score
                         </div>
-                        <div className="text-xs font-bold text-emerald-400">
+                        <div className="text-xs font-medium text-emerald-400">
                           {selectedCitation.rerank_score.toFixed(3)}
                         </div>
                       </div>
@@ -666,7 +650,7 @@ function ChatContent() {
                 <div className="space-y-6">
                   {/* Pipeline Stage Indicators */}
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
+                    <div className="text-[11px] font-medium text-stone-400 mb-3">
                       Processing Pipeline
                     </div>
                     <div className="space-y-2">
@@ -678,10 +662,10 @@ function ChatContent() {
                       ].map((item) => (
                         <div
                           key={item.label}
-                          className="flex items-center justify-between p-3 rounded-xl bg-[#0e101a] border border-white/[0.04] text-xs"
+                          className="flex items-center justify-between p-3 rounded-md bg-sunken border border-stone-100/[0.04] text-xs"
                         >
-                          <span className="text-slate-400 font-medium">{item.label}</span>
-                          <span className="font-bold text-slate-200 capitalize">{item.val}</span>
+                          <span className="text-stone-400 font-medium">{item.label}</span>
+                          <span className="font-medium text-stone-200 capitalize">{item.val}</span>
                         </div>
                       ))}
                     </div>
@@ -690,10 +674,10 @@ function ChatContent() {
                   {/* Latency Breakdown */}
                   {activeMetadata.timings && (
                     <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
+                      <div className="text-[11px] font-medium text-stone-400 mb-3">
                         Latency Breakdown
                       </div>
-                      <div className="space-y-2.5 p-4 rounded-xl bg-[#0e101a] border border-white/[0.04]">
+                      <div className="space-y-2.5 p-4 rounded-md bg-sunken border border-stone-100/[0.04]">
                         {[
                           { label: "Retrieval", ms: activeMetadata.timings.retrieval_ms },
                           { label: "Reranking", ms: activeMetadata.timings.rerank_ms },
@@ -701,12 +685,12 @@ function ChatContent() {
                           { label: "Total Latency", ms: activeMetadata.timings.total_ms, bold: true },
                         ].map((t) => (
                           <div key={t.label} className="flex items-center justify-between text-xs">
-                            <span className={t.bold ? "font-bold text-white" : "text-slate-400"}>
+                            <span className={t.bold ? "font-medium text-white" : "text-stone-400"}>
                               {t.label}
                             </span>
                             <span
-                              className={`font-mono font-bold ${
-                                t.bold ? "text-indigo-400" : "text-slate-300"
+                              className={`font-mono font-medium ${
+                                t.bold ? "text-brand-400" : "text-stone-300"
                               }`}
                             >
                               {formatLatency(t.ms)}
@@ -720,23 +704,23 @@ function ChatContent() {
                   {/* Confidence Indicators */}
                   {activeConfidence && (
                     <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
+                      <div className="text-[11px] font-medium text-stone-400 mb-3">
                         Derived Confidence
                       </div>
-                      <div className="space-y-3.5 p-4 rounded-xl bg-[#0e101a] border border-white/[0.04]">
+                      <div className="space-y-3.5 p-4 rounded-md bg-sunken border border-stone-100/[0.04]">
                         {[
                           { label: "Evidence Confidence", val: activeConfidence.evidence_confidence },
                           { label: "Context Quality", val: activeConfidence.evidence_quality },
                           { label: "Source Coverage", val: activeConfidence.retrieval_coverage },
                         ].map((c) => (
                           <div key={c.label}>
-                            <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
+                            <div className="flex justify-between text-xs font-semibold text-stone-300 mb-1.5">
                               <span>{c.label}</span>
-                              <span className="text-indigo-400">{c.val}%</span>
+                              <span className="text-brand-400">{c.val}%</span>
                             </div>
-                            <div className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+                            <div className="h-1.5 rounded-full bg-stone-100/[0.08] overflow-hidden">
                               <div
-                                className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full"
+                                className="h-full bg-brand-400 rounded-full"
                                 style={{ width: `${c.val}%` }}
                               />
                             </div>
@@ -761,9 +745,9 @@ export default function ChatPage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center min-h-[50vh]">
-          <div className="flex items-center gap-3 text-slate-400">
-            <Zap className="w-5 h-5 animate-pulse text-indigo-400" />
-            <span className="text-sm font-medium">Loading research chat...</span>
+          <div className="flex items-center gap-3 text-stone-400">
+            <Loader2 className="w-4 h-4 animate-spin text-stone-500" />
+            <span className="text-sm font-medium">Loading…</span>
           </div>
         </div>
       }

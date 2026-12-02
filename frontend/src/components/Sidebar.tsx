@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,21 +12,31 @@ import {
   FlaskConical,
   BarChart3,
   Settings,
-  Zap,
-  Sparkles,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import api from "@/lib/api";
+import { Wordmark } from "@/components/Logo";
 
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/knowledge-bases", label: "Knowledge Bases", icon: Database },
-  { href: "/documents", label: "Documents", icon: FileText },
-  { href: "/chat", label: "Research Chat", icon: MessageSquare, badge: "Live" },
-  { href: "/playground", label: "Retrieval Playground", icon: Search },
-  { href: "/evaluations", label: "Evaluations", icon: FlaskConical },
-  { href: "/analytics", label: "Observability", icon: BarChart3 },
-  { href: "/settings", label: "Settings", icon: Settings },
+const navGroups = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+      { href: "/chat", label: "Ask", icon: MessageSquare },
+      { href: "/knowledge-bases", label: "Knowledge bases", icon: Database },
+      { href: "/documents", label: "Documents", icon: FileText },
+    ],
+  },
+  {
+    label: "Inspect",
+    items: [
+      { href: "/playground", label: "Retrieval playground", icon: Search },
+      { href: "/evaluations", label: "Evaluations", icon: FlaskConical },
+      { href: "/analytics", label: "Query logs", icon: BarChart3 },
+      { href: "/settings", label: "Configuration", icon: Settings },
+    ],
+  },
 ];
 
 interface SidebarProps {
@@ -33,31 +44,37 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
+type BackendState = { ok: boolean; model?: string } | null;
+
+function useBackendStatus(): BackendState {
+  const [state, setState] = useState<BackendState>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get<{ llm: { model: string } }>("/config")
+      .then((c) => !cancelled && setState({ ok: true, model: c.llm.model }))
+      .catch(() => !cancelled && setState({ ok: false }));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return state;
+}
+
 export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const pathname = usePathname();
+  const status = useBackendStatus();
 
   const navContent = (
     <>
-      {/* Brand Header */}
-      <div className="h-16 md:h-20 flex items-center justify-between px-6 border-b border-white/[0.06] shrink-0">
-        <Link href="/" onClick={onClose} className="flex items-center gap-3 group">
-          <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl glow-gradient flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
-            <Zap className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="font-bold text-base tracking-tight text-white flex items-center gap-1.5">
-              RAGForge
-              <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                v1.0
-              </span>
-            </div>
-            <div className="text-[11px] font-medium text-slate-400">Evidence-First AI</div>
-          </div>
+      <div className="h-14 flex items-center justify-between px-5 border-b border-stone-100/[0.06] shrink-0">
+        <Link href="/" onClick={onClose}>
+          <Wordmark />
         </Link>
         {onClose && (
           <button
             onClick={onClose}
-            className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="md:hidden p-1.5 rounded-md text-stone-400 hover:text-white hover:bg-stone-100/[0.06] transition-colors"
             aria-label="Close navigation"
           >
             <X className="w-5 h-5" />
@@ -65,76 +82,65 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         )}
       </div>
 
-      {/* Nav List */}
-      <div className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-3">
-          Platform
-        </div>
-
-        {navItems.map((item) => {
-          const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onClose}
-              className={cn(
-                "flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative",
-                isActive
-                  ? "bg-indigo-600/15 text-white font-semibold shadow-sm border border-indigo-500/30"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <item.icon
-                  className={cn(
-                    "w-4 h-4 transition-colors",
-                    isActive ? "text-indigo-400" : "text-slate-400 group-hover:text-slate-300"
-                  )}
-                />
-                <span>{item.label}</span>
-              </div>
-
-              {item.badge && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
-                  {item.badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Footer Info Box */}
-      <div className="p-4 border-t border-white/[0.06] shrink-0">
-        <div className="p-3.5 rounded-xl bg-gradient-to-br from-indigo-950/40 to-slate-900/60 border border-indigo-500/20 flex items-start gap-3">
-          <Sparkles className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-          <div className="text-xs">
-            <div className="font-semibold text-slate-200">Groq LPU Enabled</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">qwen/qwen3.8-27b</div>
+      <nav className="flex-1 px-3 py-5 space-y-6 overflow-y-auto">
+        {navGroups.map((group) => (
+          <div key={group.label}>
+            <div className="text-[11px] font-medium text-stone-500 px-2.5 mb-1.5">{group.label}</div>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    className={cn(
+                      "flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition-colors relative",
+                      isActive
+                        ? "bg-stone-100/[0.07] text-white"
+                        : "text-stone-400 hover:text-stone-200 hover:bg-stone-100/[0.03]"
+                    )}
+                  >
+                    {isActive && (
+                      <span className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r bg-brand-400" />
+                    )}
+                    <item.icon className={cn("w-4 h-4", isActive ? "text-stone-200" : "text-stone-500")} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
+        ))}
+      </nav>
+
+      <div className="px-5 py-4 border-t border-stone-100/[0.06] shrink-0 text-[11px] text-stone-500 space-y-1">
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              "w-1.5 h-1.5 rounded-full",
+              status === null ? "bg-stone-600" : status.ok ? "bg-emerald-400" : "bg-rose-400"
+            )}
+          />
+          <span>
+            {status === null ? "Connecting to API…" : status.ok ? "API connected" : "API unreachable"}
+          </span>
         </div>
+        {status?.model && <div className="font-mono text-stone-500 truncate">{status.model}</div>}
       </div>
     </>
   );
 
   return (
     <>
-      {/* Desktop Persistent Sidebar */}
-      <aside className="hidden md:flex w-64 shrink-0 h-screen sticky top-0 flex-col bg-[#0c0e17] border-r border-white/[0.07] z-30 select-none">
+      <aside className="hidden md:flex w-60 shrink-0 h-screen sticky top-0 flex-col bg-canvas border-r border-stone-100/[0.07] z-30 select-none">
         {navContent}
       </aside>
 
-      {/* Mobile Drawer */}
       {isOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
-          {/* Backdrop */}
-          <div
-            onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
-          />
-          {/* Slide-in Drawer */}
-          <aside className="fixed inset-y-0 left-0 w-72 max-w-[85vw] flex flex-col bg-[#0c0e17] border-r border-white/[0.08] shadow-2xl z-10 select-none">
+          <div onClick={onClose} className="fixed inset-0 bg-black/70" />
+          <aside className="fixed inset-y-0 left-0 w-72 max-w-[85vw] flex flex-col bg-canvas border-r border-stone-100/[0.08] z-10 select-none">
             {navContent}
           </aside>
         </div>

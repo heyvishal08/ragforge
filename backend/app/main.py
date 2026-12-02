@@ -69,6 +69,31 @@ async def health_check():
     return {"status": "healthy", "service": "ragforge"}
 
 
+@app.get("/api/config")
+async def runtime_config():
+    """Non-secret runtime configuration, shown on the frontend Settings page."""
+    return {
+        "llm": {"provider": "groq", "model": settings.groq_model, "configured": bool(settings.groq_api_key)},
+        "embedding": {
+            "provider": settings.embedding_provider,
+            "model": settings.embedding_model,
+            "dimension": settings.embedding_dimension,
+        },
+        "reranker": {"provider": settings.reranker_provider, "model": settings.reranker_model},
+        "retrieval": {
+            "vector_top_k": settings.vector_search_top_k,
+            "keyword_top_k": settings.keyword_search_top_k,
+            "rerank_top_k": settings.rerank_top_k,
+            "min_evidence_threshold": settings.min_evidence_threshold,
+        },
+        "ingestion": {
+            "chunk_size": settings.chunk_size,
+            "chunk_overlap": settings.chunk_overlap,
+            "max_file_size_mb": settings.max_file_size_mb,
+        },
+    }
+
+
 # ─── Static Frontend (Next.js Export) ───
 frontend_dirs = [
     Path(__file__).resolve().parents[2] / "frontend" / "out",

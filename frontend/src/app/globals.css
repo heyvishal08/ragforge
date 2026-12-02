@@ -1,124 +1,122 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
+/*
+ * RAGForge design tokens.
+ * One accent only: a "highlighter" amber that marks evidence. Everything
+ * else is a warm neutral, so citations are the brightest thing on screen.
+ */
+@theme {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+
+  --color-brand-50: #fdf8ec;
+  --color-brand-100: #faefd0;
+  --color-brand-200: #f5dc9c;
+  --color-brand-300: #f0c766;
+  --color-brand-400: #e9b143;
+  --color-brand-500: #d8962a;
+  --color-brand-600: #b97a1f;
+  --color-brand-700: #94601c;
+  --color-brand-800: #6f481a;
+  --color-brand-900: #4d3215;
+  --color-brand-950: #2b1c0b;
+
+  --color-canvas: #0d0c0b;
+  --color-sunken: #090908;
+  --color-surface: #151412;
+  --color-raised: #1c1b18;
+}
+
 @layer base {
-  :root {
-    --bg-base: #090a0f;
-    --bg-subtle: #0f1118;
-    --bg-surface: #141724;
-    --bg-elevated: #1a1e30;
-    --bg-card: rgba(20, 23, 36, 0.7);
-    --bg-card-hover: rgba(28, 33, 52, 0.85);
-
-    --border-subtle: rgba(255, 255, 255, 0.06);
-    --border-hover: rgba(99, 102, 241, 0.35);
-    --border-active: rgba(99, 102, 241, 0.7);
-
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --text-accent: #a5b4fc;
-
-    --accent: #6366f1;
-    --accent-hover: #4f46e5;
-    --accent-light: #818cf8;
-    --accent-glow: rgba(99, 102, 241, 0.2);
-
-    --cyan: #06b6d4;
-    --emerald: #10b981;
-    --amber: #f59e0b;
-    --rose: #f43f5e;
-  }
-
   body {
-    background-color: var(--bg-base);
-    color: var(--text-primary);
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--color-canvas);
+    color: #f5f3ef;
+    font-family: var(--font-sans);
     min-height: 100vh;
     overflow-x: hidden;
-    letter-spacing: -0.01em;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  ::selection {
+    background: rgb(233 177 67 / 0.3);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
   }
 }
 
-/* ─── Premium Glassmorphism & UI Components ─── */
-.glass-panel {
-  background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+/* Flat panels: hairline border, no blur, no glow. */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid rgb(255 250 240 / 0.07);
+  border-radius: 10px;
+  transition: border-color 0.15s ease;
 }
 
-.glass-panel:hover {
-  border-color: rgba(255, 255, 255, 0.12);
+.panel-interactive {
+  background: var(--color-surface);
+  border: 1px solid rgb(255 250 240 / 0.07);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.glass-panel-interactive {
-  background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+.panel-interactive:hover {
+  background: var(--color-raised);
+  border-color: rgb(255 250 240 / 0.14);
 }
 
-.glass-panel-interactive:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6), 0 0 20px -5px var(--accent-glow);
+/* Evidence highlight: the visual signature of the product. */
+.mark {
+  background: linear-gradient(transparent 58%, rgb(233 177 67 / 0.35) 58%);
+  padding: 0 0.1em;
 }
 
-.glow-gradient {
-  background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+/* Faint ruled-paper grid used on the landing hero. */
+.ruled {
+  background-image: linear-gradient(rgb(255 250 240 / 0.035) 1px, transparent 1px);
+  background-size: 100% 32px;
 }
 
-.gradient-text {
-  background: linear-gradient(135deg, #ffffff 30%, #818cf8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* ─── Answer prose (rendered markdown from the model) ─── */
+.prose-answer p { margin: 0 0 0.75em; }
+.prose-answer p:last-child { margin-bottom: 0; }
+.prose-answer ul, .prose-answer ol { margin: 0 0 0.75em; padding-left: 1.25em; }
+.prose-answer ul { list-style: disc; }
+.prose-answer ol { list-style: decimal; }
+.prose-answer li { margin: 0.2em 0; }
+.prose-answer li::marker { color: #78716c; }
+.prose-answer strong { color: #fff; font-weight: 600; }
+.prose-answer h3, .prose-answer h4 { color: #fff; font-weight: 600; margin: 1em 0 0.4em; }
+.prose-answer code {
+  font-size: 0.85em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: rgb(255 250 240 / 0.06);
 }
 
-.gradient-text-accent {
-  background: linear-gradient(135deg, #818cf8 0%, #38bdf8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.prose-answer .table-wrap { overflow-x: auto; margin: 0.25em 0 0.9em; }
+.prose-answer table { border-collapse: collapse; font-size: 0.92em; min-width: 100%; }
+.prose-answer th, .prose-answer td {
+  border-bottom: 1px solid rgb(255 250 240 / 0.08);
+  padding: 0.4em 0.9em 0.4em 0;
+  text-align: left;
+  white-space: nowrap;
 }
-
-.badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  background: rgba(99, 102, 241, 0.1);
-  border: 1px solid rgba(99, 102, 241, 0.25);
-  color: #a5b4fc;
-}
+.prose-answer th { color: #a8a29e; font-weight: 500; }
 
 /* ─── Scrollbar ─── */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(255 250 240 / 0.1);
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
+::-webkit-scrollbar-thumb:hover { background-color: rgb(255 250 240 / 0.2); }
 
-/* ─── Code styling ─── */
-code, pre {
-  font-family: 'JetBrains Mono', monospace;
-}
+code, pre { font-family: var(--font-mono); }

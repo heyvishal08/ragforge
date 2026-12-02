@@ -37,7 +37,7 @@ class Evaluator:
             raise ValueError(f"Evaluation run {run_id} not found")
         
         run.status = "RUNNING"
-        await self.db.flush()
+        await self.db.commit()  # make progress visible to the polling UI
         
         # Get questions
         q_result = await self.db.execute(

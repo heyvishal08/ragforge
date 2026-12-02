@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RAGForge cover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=block" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; }
+  body {
+    background: #0d0c0b;
+    color: #f5f3ef;
+    font-family: "Geist", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
+  .ruled {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,250,240,0.035) 1px, transparent 1px);
+    background-size: 100% 36px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 45%, transparent 80%);
+  }
+  .warm {
+    position: absolute; right: -200px; top: 120px; width: 1100px; height: 800px;
+    background: radial-gradient(closest-side, rgba(233,177,67,0.10), transparent);
+  }
+  .mark { background: linear-gradient(transparent 60%, rgba(233,177,67,0.42) 60%); padding: 0 0.08em; }
+
+  /* Left column */
+  .left { position: absolute; left: 96px; top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 56px; }
+  .brand span { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .kicker { font-family: "Geist Mono", monospace; font-size: 17px; color: #78716c; margin-bottom: 22px; }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 80px; line-height: 1.0; letter-spacing: -0.01em; color: #fff; }
+  h1 em { font-style: italic; }
+  .sub { margin-top: 30px; font-size: 21px; line-height: 1.5; color: #a8a29e; max-width: 500px; }
+  .stack { margin-top: 56px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .stack span { font-size: 14px; color: #a8a29e; padding: 7px 12px; border: 1px solid rgba(255,250,240,0.12); border-radius: 6px; }
+
+  /* App window */
+  .window {
+    position: absolute; left: 760px; top: 150px; width: 960px; height: 600px;
+    background: #121110; border: 1px solid rgba(255,250,240,0.09); border-radius: 14px;
+    box-shadow: 0 60px 120px -40px rgba(0,0,0,0.9), 0 0 0 1px rgba(0,0,0,0.4);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .titlebar { height: 44px; border-bottom: 1px solid rgba(255,250,240,0.07); display: flex; align-items: center; padding: 0 18px; gap: 8px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #2a2825; }
+  .titlebar .t { margin-left: 18px; font-size: 13px; color: #78716c; font-family: "Geist Mono", monospace; }
+  .body { flex: 1; display: grid; grid-template-columns: 520px 1fr; }
+
+  .chat { padding: 28px 30px; border-right: 1px solid rgba(255,250,240,0.07); font-size: 16px; }
+  .q { margin-left: auto; width: fit-content; max-width: 90%; background: #1c1b18; border: 1px solid rgba(255,250,240,0.06); border-radius: 10px; padding: 12px 16px; color: #e7e5e4; }
+  .a { margin-top: 24px; color: #d6d3d1; line-height: 1.65; }
+  .a b { color: #fff; font-weight: 600; }
+  .a ul { margin: 10px 0 0 20px; }
+  .a li { margin: 6px 0; }
+  .a li::marker { color: #57534e; }
+  .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 21px; height: 19px; padding: 0 5px; margin-left: 3px; border-radius: 4px; font-size: 11px; font-weight: 500; background: rgba(233,177,67,0.15); color: #f0c766; border: 1px solid rgba(233,177,67,0.35); vertical-align: 2px; }
+  .cite.on { background: #e9b143; color: #1c1408; border-color: #e9b143; }
+  .meta { margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(255,250,240,0.07); display: flex; justify-content: space-between; font-size: 13px; color: #78716c; font-family: "Geist Mono", monospace; }
+  .meta .ex { color: #e9b143; }
+
+  .evidence { padding: 26px 26px; background: #0f0e0d; }
+  .label { font-size: 12px; color: #78716c; margin-bottom: 8px; }
+  .file { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #f5f3ef; font-weight: 500; margin-bottom: 22px; }
+  .excerpt { font-family: "Geist Mono", monospace; font-size: 13.5px; line-height: 1.75; color: #8a837d; background: #090908; border: 1px solid rgba(255,250,240,0.06); border-radius: 8px; padding: 16px 18px; }
+  .excerpt .mark { color: #fafaf9; }
+  .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .score { border: 1px solid rgba(255,250,240,0.07); border-radius: 8px; padding: 12px 14px; }
+  .score .v { font-family: "Geist Mono", monospace; font-size: 18px; color: #fff; margin-top: 4px; }
+  .timing { margin-top: 18px; }
+  .bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 8px 0 8px; }
+  .legend { display: flex; justify-content: space-between; font-size: 12px; color: #78716c; font-family: "Geist Mono", monospace; }
+</style>
+</head>
+<body>
+  <div class="ruled"></div>
+  <div class="warm"></div>
+
+  <div class="left">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 32 32" fill="none">
+        <rect x="5" y="3" width="22" height="26" rx="3" stroke="#f5f3ef" stroke-width="2"/>
+        <path d="M10 10h12M10 15h8M10 25h10" stroke="#f5f3ef" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+        <rect x="8.5" y="17.5" width="15" height="4.5" rx="1" fill="#e9b143"/>
+      </svg>
+      <span>RAGForge</span>
+    </div>
+    <div class="kicker">retrieval-augmented generation, with receipts</div>
+    <h1>Answers you can trace back to <em class="mark" style="white-space:nowrap">the page</em>.</h1>
+    <p class="sub">Multi-document Q&amp;A where every claim links to the exact passage it came from — and the model declines when the evidence isn&rsquo;t there.</p>
+    <div class="stack">
+      <span>Next.js</span><span>FastAPI</span><span>pgvector</span><span>Hybrid search + RRF</span><span>Groq</span>
+    </div>
+  </div>
+
+  <div class="window">
+    <div class="titlebar">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <div class="t">Demo knowledge base · 3 documents</div>
+    </div>
+    <div class="body">
+      <div class="chat">
+        <div class="q">How fast did TechCloud grow, and what is its ARR?</div>
+        <div class="a">
+          TechCloud was TechCorp&rsquo;s fastest-growing segment in FY2024:
+          <ul>
+            <li><b>Revenue:</b> $18.2B, up <b>28%</b> year over year <span class="cite">1</span></li>
+            <li><b>ARR:</b> reached <b>$20.1B</b> <span class="cite on">2</span></li>
+            <li><b>Retention:</b> 97.2% of customers <span class="cite">2</span></li>
+          </ul>
+          <p style="margin-top:12px">It now accounts for 37% of total revenue of $48.7B <span class="cite">1</span>.</p>
+        </div>
+        <div class="meta"><span class="ex">◎ Explain retrieval</span><span>hybrid · 6 chunks · 1.4s</span></div>
+      </div>
+
+      <div class="evidence">
+        <div class="label">Evidence [2]</div>
+        <div class="file">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8a29e" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          techcorp_annual_report_2024.md
+        </div>
+        <div class="excerpt">
+          TechCloud remained our growth engine, serving over 2.3 million active customers across 28 global regions. Key metrics include:<br/>
+          - <span class="mark">Annual recurring revenue (ARR) reached $20.1 billion</span><br/>
+          - <span class="mark">Customer retention rate of 97.2%</span><br/>
+          - 847 new enterprise customers added in Q4…
+        </div>
+        <div class="scores">
+          <div class="score"><div class="label" style="margin:0">Retrieved by</div><div class="v">vector + keyword</div></div>
+          <div class="score"><div class="label" style="margin:0">Rerank score</div><div class="v">0.91</div></div>
+        </div>
+        <div class="timing">
+          <div class="label" style="margin:0">Latency</div>
+          <div class="bar">
+            <div style="width:18%;background:#57534e"></div>
+            <div style="width:12%;background:#a8a29e"></div>
+            <div style="width:70%;background:#e9b143"></div>
+          </div>
+          <div class="legend"><span>retrieve 250ms</span><span>rerank 170ms</span><span>generate 980ms</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
